@@ -26,7 +26,7 @@ Typical Music page (after Home): **Stations**, **Favourites**, **Mine**, **Bot**
 | Stations | Hardcoded `[music.stations]` aliases |
 | Favourites | Opens an ephemeral list of `[music.curated].favourites` (tap a name to play) |
 | Mine | Browse **user** playlists by top-level folder (blacklist) |
-| Bot | Dated Bot category folders (tap latest / hold shuffle / double list) |
+| Bot | Dated Bot category folders (tap latest / hold shuffle / double list). Hand-wired per-category keys, or one `music = { action = "bot_lanes" }` key that lists the folders under `Bot` when pressed, so a new lane needs no config change |
 | Curated | Browse **subscription** (Apple curated) playlists already in the library by top-level folder |
 
 Playlist names refer to your Music library. Bot actions assume category folders under a folder named `Bot`; `latest` selects the newest playlist with a trailing date such as `Jazz 2026 October 2`, `shuffle` plays the category folder, and `list` queries Music for dated playlists in that category and opens an ephemeral deck page (newest first; keys show metadata / month-day / year on separate rows, metadata capped; Next when needed; Home clears it). A name that ends in `Month D` without a year is renamed in Music to insert the current year, then listed.

@@ -69,6 +69,8 @@ class PlaylistEntry:
     icon: str | None = None
     tile: KeyTile | None = None
     folder: str | None = None
+    bot: bool = False  # a Bot lane: tap latest, double list, hold shuffle
+    subtitle: str | None = None  # shown under the name on a Bot lane key
 
 
 def _tile_from_payload(raw: object) -> KeyTile | None:
@@ -98,11 +100,21 @@ def _playlist_entries_from_payload(payload: dict[str, object]) -> list[PlaylistE
                         icon=icon if isinstance(icon, str) and icon else None,
                         tile=_tile_from_payload(item.get("tile")),
                         folder=folder if isinstance(folder, str) and folder else None,
+                        bot=item.get("bot") is True,
+                        subtitle=item.get("subtitle") if isinstance(item.get("subtitle"), str) else None,
                     )
                 )
         elif isinstance(item, str) and item:
             out.append(PlaylistEntry(name=item))
     return out
+
+
+def _bot_lane(key: Key) -> str | None:
+    """The category of a Bot lane key (its tap runs the bot action), if it is one."""
+    action = key.gestures.get("tap") if key.gestures else None
+    if action is None or action.kind != "music" or action.fields.get("action") != "bot":
+        return None
+    return str(action.fields["category"])
 
 
 def _key_playlist_fields(key: Key) -> dict[str, object] | None:
@@ -264,6 +276,14 @@ class Deck:
         if key is None:
             return Image.new("RGB", (render.KEY_SIZE, render.KEY_SIZE), "black")
         fields = _key_playlist_fields(key) if key is not None else None
+        if self.playlist_list is not None and (lane := _bot_lane(key)) is not None:
+            bg = self.playlist_list.colors.get(lane, tiles.PICK_FALLBACK_BG)
+            subtitle = next((e.subtitle for e in self.playlist_list.entries if e.name == lane), None) or ""
+            return tiles.cached(
+                {"kind": "pick_rows", "name": lane, "category": subtitle, "bg": list(bg), "regular_detail": True},
+                render.KEY_SIZE,
+                lambda: tiles.pick_tile(lane, subtitle, bg=bg, regular_detail=True),
+            )
         if self.playlist_list is not None and fields is not None:
             name = str(fields["name"])
             if self.playlist_list.dated:
@@ -318,6 +338,15 @@ class Deck:
                 title = playlist_label(entry.name)
             else:
                 title = entry.name
+            if entry.bot:
+                keys[slot] = Key(
+                    slot=slot,
+                    gestures={
+                        gesture: Action(kind="music", fields={"action": "bot", "category": entry.name, "mode": mode})
+                        for gesture, mode in (("tap", "latest"), ("double", "list"), ("hold", "shuffle"))
+                    },
+                )
+                continue
             play: dict[str, object] = {"action": "playlist", "name": entry.name}
             if entry.folder:
                 play["folder"] = entry.folder
@@ -513,11 +542,12 @@ class Deck:
         if isinstance(playlist, dict):
             label = playlist.get("label")
             dated = bool(playlist.get("dated", False))
+            stable = bool(playlist.get("stable", False))
             if not isinstance(label, str):
                 return
             entries = _playlist_entries_from_payload(playlist)
             if entries:
-                self.open_playlist_list(label, entries, dated=dated)
+                self.open_playlist_list(label, entries, dated=dated, stable=stable)
             return
         category_payload = changed.get("category_list")
         if isinstance(category_payload, dict):

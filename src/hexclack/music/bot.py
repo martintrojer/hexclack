@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from hexclack.music.applescript import (
+    BOT_CATEGORIES,
     BOT_CATEGORY_PLAYLISTS,
     PLAY_LATEST,
     RENAME_PLAYLIST,
@@ -96,6 +97,12 @@ def repair_missing_year(name: str, year: int | None = None) -> str | None:
         return None
     osascript(RENAME_PLAYLIST, name, new_name)
     return new_name
+
+
+def bot_categories() -> list[tuple[str, int]]:
+    """Category folders directly under Music's Bot folder, sorted by name, with playlist counts."""
+    names = sorted((n for n in osascript(BOT_CATEGORIES, BOT_FOLDER).splitlines() if n), key=str.casefold)
+    return [(n, len([p for p in osascript(BOT_CATEGORY_PLAYLISTS, n, BOT_FOLDER).splitlines() if p])) for n in names]
 
 
 def dated_playlists(category: str, *, repair_year: int | None = None) -> list[str]:

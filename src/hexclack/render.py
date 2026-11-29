@@ -146,10 +146,10 @@ def opens_folder(key: Key) -> bool:
 
 
 def opens_ephemeral_list(key: Key) -> bool:
-    """Mine/Curated explore and Favourites — drill into an ephemeral list, same as a folder."""
+    """Mine/Curated explore, Favourites and Bot lanes — drill into an ephemeral list, same as a folder."""
     if key.action is None or key.action.kind != "music":
         return False
-    return key.action.fields.get("action") in {"explore", "favourites"}
+    return key.action.fields.get("action") in {"explore", "favourites", "bot_lanes"}
 
 
 def needs_chevron(key: Key) -> bool:

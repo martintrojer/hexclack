@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Literal, cast
 
 from hexclack.music import browse, transport
-from hexclack.music.bot import dated_playlists, play_bot
+from hexclack.music.bot import bot_categories, dated_playlists, play_bot
 from hexclack.music.errors import MusicError
 from hexclack.music.library import play_playlist
 from hexclack.music.stations import play_url
@@ -41,6 +41,18 @@ def run(spec: Mapping[str, object]) -> dict[str, object] | None:
                     }
                 }
             play_bot(category, cast(Literal["latest", "shuffle"], mode))
+        case "bot_lanes":
+            lanes = bot_categories()
+            if not lanes:
+                raise MusicError("No bot categories found")
+            return {
+                "playlist_list": {
+                    "label": "Bot",
+                    "entries": [{"name": c, "bot": True, "subtitle": str(n)} for c, n in lanes],
+                    "dated": False,
+                    "stable": True,
+                }
+            }
         case "favourites":
             raw_entries = spec.get("entries", [])
             entries: list[dict[str, object]] = []

@@ -29,6 +29,7 @@ MUSIC_ACTIONS = (
     "bot",
     "favourites",
     "explore",
+    "bot_lanes",
     "play_pause",
     "next",
     "previous",

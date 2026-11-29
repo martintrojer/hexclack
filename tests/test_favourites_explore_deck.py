@@ -309,3 +309,64 @@ def test_config_bakes_favourites_and_explore_filters() -> None:
     assert saved.fields["source"] == "saved"
     assert "Bot" in saved.fields["blacklist_folders"]  # Bot pad stays exclusive
     assert "Demo" in saved.fields["blacklist_folders"]
+
+
+def test_bot_lanes_payload_builds_gesture_keys() -> None:
+    h = Harness()
+    h.deck.go("music")
+    h.deck.handle_music_changed(
+        "music",
+        1,
+        {
+            "playlist_list": {
+                "label": "Bot",
+                "entries": [{"name": "Jazz", "bot": True}, {"name": "Discovery", "bot": True}],
+                "dated": False,
+                "stable": True,
+            }
+        },
+    )
+    assert h.deck.screen == EPHEMERAL_SCREEN
+    assert h.deck.playlist_list is not None
+    assert set(h.deck.playlist_list.colors) == {"Jazz", "Discovery"}
+    keys = h.deck._playlist_list_keys()
+    gestures = keys["2,0"].gestures
+    assert {g: a.fields["mode"] for g, a in gestures.items()} == {  # slot 2,0 is the second lane
+        "tap": "latest",
+        "double": "list",
+        "hold": "shuffle",
+    }
+    assert all(a.fields["category"] == "Discovery" for a in gestures.values())
+    h.deck.image(EPHEMERAL_SCREEN, "1,0")  # renders a tinted title tile without error
+
+
+def test_bot_lane_tap_runs_latest() -> None:
+    h = Harness()
+    h.deck.open_playlist_list("Bot", [tiles_entry("Jazz")], stable=True)
+    h.tap("1,0")
+    assert h.ran == [{"action": "bot", "category": "Jazz", "mode": "latest"}]
+
+
+def tiles_entry(name: str):
+    from hexclack.deck import PlaylistEntry
+
+    return PlaylistEntry(name=name, bot=True)
+
+
+def test_bot_lanes_action_lists_categories(monkeypatch) -> None:
+    from hexclack.music import actions
+
+    monkeypatch.setattr(actions, "bot_categories", lambda: [("Jazz", 1), ("Discovery", 12)])
+    out = actions.run({"action": "bot_lanes"})
+    assert out is not None
+    assert out == {
+        "playlist_list": {
+            "label": "Bot",
+            "dated": False,
+            "stable": True,
+            "entries": [
+                {"name": "Jazz", "bot": True, "subtitle": "1"},
+                {"name": "Discovery", "bot": True, "subtitle": "12"},
+            ],
+        }
+    }

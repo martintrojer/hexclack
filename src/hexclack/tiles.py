@@ -22,6 +22,7 @@ BASE = 288  # the size the proportions were designed at
 TEXT_FONT = "/System/Library/Fonts/HelveticaNeue.ttc"
 BOLD_INDEX = 1
 LIGHT_INDEX = 7
+REGULAR_INDEX = 0
 EMOJI_FONT = "/System/Library/Fonts/Apple Color Emoji.ttc"
 EMOJI_SIZE = 160  # the largest bitmap size Apple Color Emoji renders at
 CACHE = Path.home() / "Library/Caches/hexclack/tiles"
@@ -87,6 +88,10 @@ def bold(size: int) -> ImageFont.FreeTypeFont:
 
 def light(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(TEXT_FONT, size, index=LIGHT_INDEX)
+
+
+def regular(size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(TEXT_FONT, size, index=REGULAR_INDEX)
 
 
 def wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
@@ -328,12 +333,22 @@ def playlist_tile(
     return image
 
 
-def pick_tile(name: str, category: str, size: int = 80, bg: tuple[int, int, int] | None = None) -> Image.Image:
-    """Curated/Mine key: playlist name (≤2 lines) over category; subtle category-tinted background."""
+def pick_tile(
+    name: str,
+    category: str,
+    size: int = 80,
+    bg: tuple[int, int, int] | None = None,
+    *,
+    regular_detail: bool = False,
+) -> Image.Image:
+    """Curated/Mine key: playlist name (≤2 lines) over category; subtle category-tinted background.
+
+    regular_detail: draw the second row in Regular instead of Light (Bot lane counts).
+    """
     image = Image.new("RGB", (size, size), bg if bg is not None else PICK_FALLBACK_BG)
     draw = ImageDraw.Draw(image)
     margin = _px(8, size)
-    cat_font = light(_px(44, size))
+    cat_font = regular(_px(64, size)) if regular_detail else light(_px(44, size))
     cat_height = round(cat_font.size * 1.15)
     width = size - 2 * margin
     # Prefer large type; truncate rather than shrinking into unreadability.
