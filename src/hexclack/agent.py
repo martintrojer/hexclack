@@ -19,13 +19,18 @@ def log_path(home: Path) -> Path:
 
 def plist(home: Path, executable: Path) -> bytes:
     log = str(log_path(home))
+    nix_lib = home / ".local/state/nix/profiles/hexclack-hidapi/lib"
+    # launchd does not inherit the shell's library search paths.
+    env = (
+        {"DYLD_LIBRARY_PATH": str(nix_lib)}
+        if (nix_lib / "libhidapi.dylib").is_file()
+        else {"HOMEBREW_PREFIX": "/opt/homebrew"}
+    )
     return plistlib.dumps(
         {
             "Label": LABEL,
             "ProgramArguments": [str(executable), "run"],
-            # launchd has no Homebrew environment; without this the streamdeck library cannot find
-            # libhidapi.dylib (spike s02: ProbeError under launchd until this was set).
-            "EnvironmentVariables": {"HOMEBREW_PREFIX": "/opt/homebrew"},
+            "EnvironmentVariables": env,
             "RunAtLoad": True,
             # Restart on a non-zero exit only: 70 (hung call) and 75 (lock held) retry, a clean stop does not.
             "KeepAlive": {"SuccessfulExit": False},

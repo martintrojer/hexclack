@@ -24,6 +24,17 @@ def test_plist_is_valid_and_has_the_migration_keys(tmp_path: Path) -> None:
     assert p["StandardOutPath"] == p["StandardErrorPath"] == "/Users/someone/Library/Logs/hexclack/hexclack.log"
 
 
+def test_plist_uses_nix_hidapi_when_installed(tmp_path: Path) -> None:
+    lib = tmp_path / ".local/state/nix/profiles/hexclack-hidapi/lib"
+    lib.mkdir(parents=True)
+    library = lib / "libhidapi.dylib"
+    library.touch()
+
+    p = plistlib.loads(agent.plist(tmp_path, Path("/x/hexclack")))
+
+    assert Path(p["EnvironmentVariables"]["DYLD_LIBRARY_PATH"]) / "libhidapi.dylib" == library
+
+
 def test_paths_come_from_home_not_a_literal() -> None:
     raw = agent.plist(Path("/Users/other"), Path("/x/hexclack"))
     assert b"private-user" not in raw

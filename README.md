@@ -15,7 +15,16 @@ macOS only; one Stream Deck Mini. Quit the Elgato app before running hexclack. A
 
 ## Setup
 
-Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and `libhidapi` (`brew install hidapi`).
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and `libhidapi`. Install it with `brew install hidapi`, or use a dedicated Nix profile:
+
+```sh
+profile="$HOME/.local/state/nix/profiles/hexclack-hidapi"
+mkdir -p "$(dirname "$profile")"
+nix profile add --profile "$profile" nixpkgs#hidapi
+export DYLD_LIBRARY_PATH="$profile/lib"  # for running hexclack in this shell
+```
+
+The LaunchAgent uses that Nix profile automatically when present at installation time; otherwise it uses Homebrew.
 
 ```sh
 uv sync
