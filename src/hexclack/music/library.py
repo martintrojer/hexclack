@@ -22,4 +22,7 @@ def play_playlist(name: str, folder: str | None = None) -> None:
 
 
 def list_targets(stations: Mapping[str, str]) -> Targets:
-    return Targets(stations=list(stations), bot_categories=osascript(BOT_CATEGORIES, BOT_FOLDER).splitlines())
+    return Targets(
+        stations=list(stations),
+        bot_categories=list(dict.fromkeys(n for n in osascript(BOT_CATEGORIES, BOT_FOLDER).splitlines() if n)),
+    )

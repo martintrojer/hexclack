@@ -153,3 +153,40 @@ def test_latest_playlist_none_dated_raises(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(bot, "osascript", lambda *_a, **_k: "Jazz notes")
     with pytest.raises(MusicError, match="No dated playlists"):
         bot.latest_playlist("Jazz")
+
+
+def test_bot_categories_lists_each_lane_once_across_years(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A lane folder in several Bot/<Year> folders is one lane, with playlists from every year."""
+    from hexclack.music.applescript import BOT_CATEGORIES, BOT_CATEGORY_PLAYLISTS
+
+    def fake(script: str, *args: str) -> str:
+        if script == BOT_CATEGORIES:
+            return "Jazz\nDiscovery\nJazz"  # Jazz in 2026 and 2027
+        assert script == BOT_CATEGORY_PLAYLISTS
+        if args[0] == "Jazz":
+            return "Jazz 2026 September 28\nJazz 2027 January 8"
+        return "Discovery Kiri 2026 December 25"
+
+    monkeypatch.setattr(bot, "osascript", fake)
+    assert bot.bot_categories() == [("Discovery", 1), ("Jazz", 2)]
+
+
+def test_latest_playlist_spans_year_folders(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        bot,
+        "osascript",
+        lambda *_a, **_k: "Discovery Kiri 2026 December 25\nDiscovery 2027 January 1\nBeats? no",
+    )
+    assert bot.latest_playlist("Discovery") == "Discovery 2027 January 1"
+
+
+def test_bot_scripts_look_inside_year_folders() -> None:
+    from hexclack.music import applescript
+
+    for script in (
+        applescript.BOT_CATEGORIES,
+        applescript.BOT_CATEGORY_PLAYLISTS,
+        applescript.SHUFFLE_FOLDER,
+    ):
+        assert "on isYearName(n)" in script
+    assert "persistent ID of parent of par" in applescript.SHUFFLE_FOLDER

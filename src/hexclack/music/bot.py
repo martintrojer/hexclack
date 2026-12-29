@@ -1,4 +1,4 @@
-"""Bot playlists: dated playlists inside category folders under Music's Bot folder."""
+"""Bot playlists: dated playlists inside lane folders under Music's Bot/<Year> folders."""
 
 import re
 from datetime import date, datetime
@@ -100,20 +100,23 @@ def repair_missing_year(name: str, year: int | None = None) -> str | None:
 
 
 def bot_categories() -> list[tuple[str, int]]:
-    """Category folders directly under Music's Bot folder, sorted by name, with playlist counts."""
-    names = sorted((n for n in osascript(BOT_CATEGORIES, BOT_FOLDER).splitlines() if n), key=str.casefold)
+    """Lane folders under Music's Bot/<Year> folders (plus legacy lanes directly under Bot).
+
+    Sorted by name, with playlist counts across all years. A lane present in several years is listed once.
+    """
+    names = sorted({n for n in osascript(BOT_CATEGORIES, BOT_FOLDER).splitlines() if n}, key=str.casefold)
     return [(n, len([p for p in osascript(BOT_CATEGORY_PLAYLISTS, n, BOT_FOLDER).splitlines() if p])) for n in names]
 
 
 def dated_playlists(category: str, *, repair_year: int | None = None) -> list[str]:
-    """Dated playlists inside Bot/<category>, newest first.
+    """Dated playlists in Bot/<Year>/<category> across all years, newest first.
 
     Same-date ties prefer the lexicographically greater name (matches the old
     max((date, name)) pick used by latest_playlist).
 
     Names that end in Month D without a year are renamed in Music to insert
     repair_year (default: today's year), then included. Only playlists in that
-    Bot category folder are considered, so a yearless name elsewhere is left alone.
+    Bot lane (in any year folder) are considered, so a yearless name elsewhere is left alone.
     """
     names = osascript(BOT_CATEGORY_PLAYLISTS, category, BOT_FOLDER).splitlines()
     year = repair_year if repair_year is not None else date.today().year
@@ -180,7 +183,7 @@ def page_category_items[T](
 
 
 def latest_playlist(category: str) -> str:
-    """Return the newest dated playlist in Bot/<category>."""
+    """Return the newest dated playlist in Bot/<Year>/<category>, across all years."""
     names = dated_playlists(category)
     if not names:
         raise MusicError(f"No dated playlists for {category!r}")
