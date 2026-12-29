@@ -7,7 +7,7 @@ Commands:
     playlist NAME           play a library playlist by name
     station ALIAS           open a station listed in the config's [music.stations]
     bot CATEGORY latest     play the newest dated playlist in Bot/<Year>/CATEGORY (all years)
-    bot CATEGORY shuffle    shuffle the Bot/<Year>/CATEGORY folder of the newest year
+    bot CATEGORY shuffle    shuffle every track in Bot/<Year>/CATEGORY across all years
     list                    print the station aliases and Bot categories
     stale [--years N]       rank Apple Music playlists by how recent their tracks are
     explore curated|saved   print top-level folder categories after blacklist

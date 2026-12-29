@@ -68,7 +68,7 @@ Key fields: `title`, `icon`, `tile`, `widget`, `health`, `alerts`, plus one acti
 
 Review commands before running someone else's config. Config files are executable instructions, not sandboxed data.
 
-Music actions: `playlist` and `station` need `name`; `bot` needs a non-empty `category` and `mode = "latest"/"shuffle"/"list"` (list/latest see the lane's playlists in `Bot/<Year>/<category>` across all years, newest first; shuffle plays the lane folder in the newest year that has it); `bot_lanes` needs only `action` (opens a page with one key per lane folder found under the `Bot/<Year>` folders (or directly under `Bot` in the old layout), read from Music on press; tap latest, double list, hold shuffle, per-name stable tints; no per-lane config needed, so new lanes appear on their own); `favourites` needs only `action` (names come from `music.curated.favourites`); `explore` needs `source = "curated"` or `"saved"`; `play_pause`, `next`, `previous`, `shuffle`, `love` need only `action`. Mode `list` and `favourites` do not start playback; they open an ephemeral playlist page. `explore` opens an ephemeral category page (Home, Any, folders, Next); picks keep folder identity so duplicate names play the right playlist; double on a folder key opens that folder’s full playlist list (replaces the category page).
+Music actions: `playlist` and `station` need `name`; `bot` needs a non-empty `category` and `mode = "latest"/"shuffle"/"list"` (list/latest see the lane's playlists in `Bot/<Year>/<category>` across all years, newest first; shuffle plays the lane's tracks across all years); `bot_lanes` needs only `action` (opens a page with one key per lane folder found under the `Bot/<Year>` folders (or directly under `Bot` in the old layout), read from Music on press; tap latest, double list, hold shuffle, per-name stable tints; no per-lane config needed, so new lanes appear on their own); `favourites` needs only `action` (names come from `music.curated.favourites`); `explore` needs `source = "curated"` or `"saved"`; `play_pause`, `next`, `previous`, `shuffle`, `love` need only `action`. Mode `list` and `favourites` do not start playback; they open an ephemeral playlist page. `explore` opens an ephemeral category page (Home, Any, folders, Next); picks keep folder identity so duplicate names play the right playlist; double on a folder key opens that folder’s full playlist list (replaces the category page).
 
 ### Personal station URLs
 
@@ -99,7 +99,7 @@ blacklist_names = []                          # extends baked-in Apple personal-
 
 [music.saved]
 blacklist_folders = ["Demo"]          # extends baked-in Bot (keeps the Bot pad exclusive)
-blacklist_names = []
+blacklist_names = []                  # extends baked-in hexclack Shuffle (hidden scratch playlist)
 
 [screens.music.keys."2,0"]
 title = "Favourites"
@@ -114,7 +114,7 @@ title = "Mine"
 music = { action = "explore", source = "saved" }
 ```
 
-`favourites` fails config load if the list is empty. Each entry is a playlist name string, `{ name, icon? }` (artwork path; icon-only key), or `{ name, tile? }` (generated face with title overlay). `icon` and `tile` are mutually exclusive. Curated name blacklists merge with Apple's weekly personal-mix titles; Mine folder blacklists merge with `Bot`. Other folders (`Demo`, `Now/History`, …) are config-only. Filters are stored on the action at load. `sd-music explore curated|saved` prints category sizes after filtering.
+`favourites` fails config load if the list is empty. Each entry is a playlist name string, `{ name, icon? }` (artwork path; icon-only key), or `{ name, tile? }` (generated face with title overlay). `icon` and `tile` are mutually exclusive. Curated name blacklists merge with Apple's weekly personal-mix titles; Mine folder blacklists merge with `Bot`; Mine name blacklists merge with the hidden `hexclack Shuffle` playlist. Other folders (`Demo`, `Now/History`, …) are config-only. Filters are stored on the action at load. `sd-music explore curated|saved` prints category sizes after filtering.
 
 ### Gestures
 

@@ -1,6 +1,7 @@
 """Bot playlists: dated playlists inside lane folders under Music's Bot/<Year> folders."""
 
 import re
+import threading
 from datetime import date, datetime
 from typing import Literal
 
@@ -15,6 +16,8 @@ from hexclack.music.applescript import (
 from hexclack.music.errors import MusicError
 
 BOT_FOLDER = "Bot"
+# Different lanes share one scratch playlist, so rebuild and play one shuffle at a time.
+_SHUFFLE_LOCK = threading.Lock()
 # Bot playlists end in a date such as "2026 October 2".
 DATED = re.compile(r" (\d{4} [A-Z][a-z]+ \d{1,2})$")
 # Same convention but year omitted: "October 2" — repaired by inserting a year.
@@ -194,4 +197,5 @@ def play_bot(category: str, mode: Literal["latest", "shuffle"]) -> None:
     if mode == "latest":
         osascript(PLAY_LATEST, latest_playlist(category))
     else:
-        osascript(SHUFFLE_FOLDER, category, BOT_FOLDER)
+        with _SHUFFLE_LOCK:
+            osascript(SHUFFLE_FOLDER, category, BOT_FOLDER)

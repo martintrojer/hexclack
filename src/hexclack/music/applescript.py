@@ -125,46 +125,82 @@ on run argv
 end run
 """
 
-# Shuffle the lane folder in the newest Bot/<Year> that has it, else a legacy Bot/<Lane> folder.
+SCRATCH_SHUFFLE_NAME = "hexclack Shuffle"
+_SCRATCH_DESCRIPTION = "Temporary playlist rebuilt by hexclack to shuffle a Bot lane across all years."
+
+# One lane folder plays directly. Several (across Bot/<Year> folders, or a legacy Bot/<Lane>)
+# are combined into one reusable root playlist, since Music can only play one playlist or folder.
 SHUFFLE_FOLDER = (
     IS_YEAR_NAME
     + """
 on run argv
 	set laneName to item 1 of argv
 	set botName to item 2 of argv
+	set scratchName to "__SCRATCH_NAME__"
+	set scratchDescription to "__SCRATCH_DESCRIPTION__"
 	tell application "Music"
 		set botIds to {}
 		repeat with b in (every folder playlist whose name is botName)
 			set end of botIds to persistent ID of b
 		end repeat
-		-- Newest year folder holding this lane wins; a legacy lane directly under Bot is the fallback.
-		set bestYear to ""
-		set bestId to ""
-		set legacyId to ""
+		set laneIds to {}
 		repeat with f in (every folder playlist whose name is laneName)
 			try
 				set par to parent of f
 				set pid to persistent ID of par
 				if pid is in botIds then
-					set legacyId to persistent ID of f
+					set end of laneIds to persistent ID of f
 				else if my isYearName(name of par) and (persistent ID of parent of par) is in botIds then
-					set y to name of par
-					if bestId is "" or y > bestYear then
-						set bestYear to y
-						set bestId to persistent ID of f
-					end if
+					set end of laneIds to persistent ID of f
 				end if
 			end try
 		end repeat
-		if bestId is "" then set bestId to legacyId
-		if bestId is "" then error "No folder " & botName & "/<year>/" & laneName
-		set target to first folder playlist whose persistent ID is bestId
+		if laneIds is {} then error "No folder " & botName & "/<year>/" & laneName
+		if (count of laneIds) is 1 then
+			set target to first folder playlist whose persistent ID is (item 1 of laneIds)
+		else
+			-- Only clear a root playlist that hexclack created, never a playlist of the user's own.
+			set scratchId to ""
+			set candidates to every playlist whose name is scratchName
+			if (count of candidates) > 1 then error "More than one playlist is named " & scratchName
+			if (count of candidates) is 1 then
+				set candidate to item 1 of candidates
+				set owned to false
+				if (class of candidate) is user playlist then
+					set isRoot to false
+					try
+						get persistent ID of parent of candidate
+					on error
+						set isRoot to true
+					end try
+					if isRoot and (smart of candidate is false) then
+						if (description of candidate) is scratchDescription then set owned to true
+					end if
+				end if
+				if not owned then error "Playlist " & scratchName & " is not the hexclack scratch playlist"
+				set scratchId to persistent ID of candidate
+			else
+				set created to make new user playlist with properties {name:scratchName, description:scratchDescription}
+				set scratchId to persistent ID of created
+			end if
+			set target to first user playlist whose persistent ID is scratchId
+			if (count of tracks of target) > 0 then delete every track of target
+			repeat with laneId in laneIds
+				set laneFolder to first folder playlist whose persistent ID is (contents of laneId)
+				if (count of tracks of laneFolder) > 0 then
+					duplicate (every track of laneFolder) to target
+				end if
+			end repeat
+		end if
 		set shuffle mode to songs
 		set shuffle enabled to true
 		play target
 	end tell
 end run
 """
+)
+SHUFFLE_FOLDER = SHUFFLE_FOLDER.replace("__SCRATCH_NAME__", SCRATCH_SHUFFLE_NAME).replace(
+    "__SCRATCH_DESCRIPTION__", _SCRATCH_DESCRIPTION
 )
 
 _FOLDER_PATH = """

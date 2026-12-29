@@ -7,7 +7,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from hexclack.music.applescript import LIST_SUBSCRIPTION_FOLDERS, LIST_USER_FOLDERS, osascript
+from hexclack.music.applescript import (
+    LIST_SUBSCRIPTION_FOLDERS,
+    LIST_USER_FOLDERS,
+    SCRATCH_SHUFFLE_NAME,
+    osascript,
+)
 from hexclack.music.errors import MusicError
 from hexclack.music.stale import PERSONAL_MIXES
 
@@ -18,7 +23,7 @@ BrowseSource = Literal["curated", "saved"]
 CURATED_DEFAULT_FOLDERS: tuple[str, ...] = ()
 CURATED_DEFAULT_NAMES = tuple(sorted(PERSONAL_MIXES))
 SAVED_DEFAULT_FOLDERS = ("Bot",)
-SAVED_DEFAULT_NAMES: tuple[str, ...] = ()
+SAVED_DEFAULT_NAMES: tuple[str, ...] = (SCRATCH_SHUFFLE_NAME,)
 
 LIST_TIMEOUT_S = 120
 
